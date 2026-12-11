@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -17,6 +18,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -31,6 +33,7 @@ export function LoginPage() {
     setServerError(null);
     try {
       await authService.login(values);
+      await queryClient.invalidateQueries({ queryKey: ['cart'] });
       navigate('/compte');
     } catch (error) {
       if (error instanceof ApiError) {
