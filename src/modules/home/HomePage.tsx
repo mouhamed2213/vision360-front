@@ -1,22 +1,29 @@
 import { ArrowRight, Download, ShieldCheck, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ProductCard } from '../../components/shared/ProductCard';
+import { SeoHead } from '../../components/shared/SeoHead';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Price } from '../../components/ui/Price';
 import { StateBlock } from '../../components/ui/StateBlock';
+import { usePublicProducts } from '../../hooks/useProducts';
 import { usePublicSectors } from '../../hooks/useSectors';
-import { DEMO_PRODUCTS } from '../../lib/demo-data';
 
 export function HomePage() {
   const sectorsQuery = usePublicSectors();
+  const featuredQuery = usePublicProducts({ featured: true, pageSize: 4 });
   const sectors = sectorsQuery.data ?? [];
-  const featured = DEMO_PRODUCTS.filter((p) => p.isFeatured);
-  const heroProduct = DEMO_PRODUCTS[0];
-  const heroPrice = heroProduct?.variants[0]?.priceXof ?? 18500;
+  const featured = featuredQuery.data?.data ?? [];
+  const heroProduct = featured[0];
+  const heroPrice = heroProduct?.variants[0]?.priceXof ?? 0;
 
   return (
     <div className="flex flex-col gap-14 sm:gap-16">
+      <SeoHead
+        title="Accueil"
+        description="Boutique multi-secteurs au Sénégal. Prix en FCFA, livraison à Dakar et produits numériques immédiats."
+      />
+
       <section className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="flex flex-col items-start gap-5 lg:col-span-7">
           <Badge tone="neutral">Dakar · Prix en FCFA</Badge>
@@ -34,12 +41,14 @@ export function HomePage() {
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </Button>
             </Link>
-            <Link
-              to="/secteurs/mode"
-              className="inline-flex h-12 items-center px-3 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:text-ink"
-            >
-              Voir les secteurs
-            </Link>
+            {sectors[0] ? (
+              <Link
+                to={`/secteurs/${sectors[0].slug}`}
+                className="inline-flex h-12 items-center px-3 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:text-ink"
+              >
+                Voir les secteurs
+              </Link>
+            ) : null}
           </div>
         </div>
 
@@ -49,22 +58,26 @@ export function HomePage() {
               to={`/produits/${heroProduct.slug}`}
               className="block overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-[var(--shadow-float)] transition-colors duration-150 hover:border-border-strong"
             >
-              <div
-                role="img"
-                aria-label={heroProduct.imageAlt}
-                style={{ backgroundColor: heroProduct.toneHex }}
-                className="flex aspect-[4/3] items-end p-5"
-              >
-                <span className="rounded-[var(--radius-tag)] bg-surface/95 px-2.5 py-1 text-xs font-medium text-ink">
-                  Sélection de la semaine
+              <div className="relative flex aspect-[4/3] items-end overflow-hidden bg-raised p-5">
+                {heroProduct.images[0] ? (
+                  <img
+                    src={heroProduct.images[0].url}
+                    alt={heroProduct.images[0].alt}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                ) : null}
+                <span className="relative z-10 rounded-[var(--radius-tag)] bg-surface/95 px-2.5 py-1 text-xs font-medium text-ink">
+                  Sélection mise en avant
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4 p-5">
                 <div>
                   <p className="text-base font-medium text-ink">{heroProduct.name}</p>
-                  <p className="mt-0.5 text-[13px] text-ink-secondary">
-                    {heroProduct.shortDescription}
-                  </p>
+                  {heroProduct.description ? (
+                    <p className="mt-0.5 line-clamp-1 text-[13px] text-ink-secondary">
+                      {heroProduct.description}
+                    </p>
+                  ) : null}
                 </div>
                 <Price amountXof={heroPrice} size="md" className="shrink-0" />
               </div>
@@ -146,11 +159,27 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {featuredQuery.isLoading ? (
+          <StateBlock kind="loading" title="Chargement des articles mis en avant" />
+        ) : featuredQuery.isError ? (
+          <StateBlock
+            kind="error"
+            title="Catalogue indisponible"
+            description="Impossible de charger les articles mis en avant."
+          />
+        ) : featured.length === 0 ? (
+          <StateBlock
+            kind="empty"
+            title="Aucun article mis en avant"
+            description="Marquez des produits comme mis en avant depuis l’administration."
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featured.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="grid gap-4 border-t border-border pt-10 sm:grid-cols-3">

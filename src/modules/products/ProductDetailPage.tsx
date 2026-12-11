@@ -2,26 +2,36 @@ import { Check, Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ProductCard } from '../../components/shared/ProductCard';
+import { SeoHead } from '../../components/shared/SeoHead';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Price } from '../../components/ui/Price';
 import { StateBlock } from '../../components/ui/StateBlock';
-import { DEMO_PRODUCTS } from '../../lib/demo-data';
+import { usePublicProduct } from '../../hooks/useProducts';
+import { ApiError } from '../../services/api-client';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const product = DEMO_PRODUCTS.find((p) => p.slug === slug) ?? DEMO_PRODUCTS[0];
-
-  const [selectedVariantId, setSelectedVariantId] = useState(product?.variants[0]?.id ?? '');
+  const productQuery = usePublicProduct(slug);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
 
-  if (!product) {
+  if (productQuery.isLoading) {
+    return <StateBlock kind="loading" title="Chargement de la fiche produit" />;
+  }
+
+  if (productQuery.isError) {
+    const isNotFound = productQuery.error instanceof ApiError && productQuery.error.status === 404;
     return (
       <StateBlock
-        kind="empty"
-        title="Produit introuvable"
-        description="Cet article n’est plus disponible."
+        kind={isNotFound ? 'empty' : 'error'}
+        title={isNotFound ? 'Produit introuvable' : 'Impossible de charger ce produit'}
+        description={
+          isNotFound
+            ? 'Cet article n’est plus disponible ou appartient à un secteur inactif.'
+            : 'Vérifiez votre connexion et réessayez.'
+        }
         action={
           <Link to="/catalogue">
             <Button variant="secondary">Retour au catalogue</Button>
@@ -31,11 +41,38 @@ export function ProductDetailPage() {
     );
   }
 
+  const product = productQuery.data;
+  if (!product) {
+    return null;
+  }
+
   const variant = product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
-  const isAvailable = (variant?.stockAvailable ?? 0) > 0;
-  const similar = DEMO_PRODUCTS.filter(
-    (p) => p.id !== product.id && p.sectorSlug === product.sectorSlug,
-  ).slice(0, 3);
+  const availableStock =
+    product.type === 'DIGITAL'
+      ? 99
+      : Math.max(0, (variant?.stock?.onHand ?? 0) - (variant?.stock?.reserved ?? 0));
+  const isAvailable = availableStock > 0;
+  const cover = product.images[0];
+  const attributeEntries = Object.entries(product.attributes ?? {});
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description ?? undefined,
+    image: product.images.map((i) => i.url),
+    sku: variant?.sku,
+    offers: variant
+      ? {
+          '@type': 'Offer',
+          priceCurrency: 'XOF',
+          price: variant.priceXof,
+          availability: isAvailable
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/OutOfStock',
+        }
+      : undefined,
+  };
 
   const handleAdd = () => {
     setAddedFeedback(true);
@@ -44,31 +81,43 @@ export function ProductDetailPage() {
 
   return (
     <div className="flex flex-col gap-12">
+      <SeoHead
+        title={product.name}
+        description={product.description ?? `${product.name} sur Vision 360`}
+        jsonLd={jsonLd}
+      />
+
       <nav aria-label="Fil d'Ariane" className="text-xs text-ink-muted">
         <Link to="/" className="hover:text-ink">
           Accueil
         </Link>{' '}
         /{' '}
-        <Link to={`/secteurs/${product.sectorSlug}`} className="hover:text-ink">
-          {product.sectorSlug}
+        <Link to={`/secteurs/${product.category.sector.slug}`} className="hover:text-ink">
+          {product.category.sector.name}
+        </Link>{' '}
+        /{' '}
+        <Link
+          to={`/secteurs/${product.category.sector.slug}/${product.category.slug}`}
+          className="hover:text-ink"
+        >
+          {product.category.name}
         </Link>{' '}
         / <span className="text-ink-secondary">{product.name}</span>
       </nav>
 
       <section className="grid gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
-          <div
-            role="img"
-            aria-label={product.imageAlt}
-            style={{ backgroundColor: product.toneHex }}
-            className="aspect-[4/3] w-full rounded-[var(--radius-panel)] border border-border"
-          />
+          <div className="aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-panel)] border border-border bg-raised">
+            {cover ? (
+              <img src={cover.url} alt={cover.alt} className="h-full w-full object-cover" />
+            ) : null}
+          </div>
         </div>
 
         <div className="flex flex-col gap-6 lg:col-span-6">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <Badge tone="neutral">{product.categoryName}</Badge>
+              <Badge tone="neutral">{product.category.name}</Badge>
               {product.type === 'DIGITAL' ? <Badge tone="accent">Numérique</Badge> : null}
             </div>
             <h1 className="font-[family-name:var(--font-display)] text-3xl font-normal text-ink sm:text-4xl">
@@ -77,14 +126,20 @@ export function ProductDetailPage() {
             {variant ? <Price amountXof={variant.priceXof} size="lg" className="mt-1" /> : null}
           </div>
 
-          <p className="text-sm leading-6 text-ink-secondary">{product.description}</p>
+          {product.description ? (
+            <p className="text-sm leading-6 text-ink-secondary">{product.description}</p>
+          ) : null}
 
           <div className="flex flex-col gap-2.5">
             <span className="text-sm font-medium text-ink">Variante</span>
             <div className="flex flex-wrap gap-2">
               {product.variants.map((v) => {
                 const selected = v.id === variant?.id;
-                const outOfStock = v.stockAvailable === 0;
+                const stock =
+                  product.type === 'DIGITAL'
+                    ? 99
+                    : Math.max(0, (v.stock?.onHand ?? 0) - (v.stock?.reserved ?? 0));
+                const outOfStock = stock === 0;
                 return (
                   <button
                     key={v.id}
@@ -102,7 +157,7 @@ export function ProductDetailPage() {
                       outOfStock ? 'cursor-not-allowed opacity-45 line-through' : '',
                     ].join(' ')}
                   >
-                    {v.label}
+                    {v.label ?? v.sku}
                   </button>
                 );
               })}
@@ -113,7 +168,7 @@ export function ProductDetailPage() {
                 {product.type === 'DIGITAL'
                   ? 'Téléchargement immédiat après paiement'
                   : isAvailable
-                    ? `${variant.stockAvailable} en stock`
+                    ? `${availableStock} en stock`
                     : 'Actuellement en rupture'}
               </p>
             ) : null}
@@ -133,7 +188,7 @@ export function ProductDetailPage() {
               <button
                 type="button"
                 aria-label="Augmenter la quantité"
-                onClick={() => setQuantity((q) => Math.min(variant?.stockAvailable ?? 1, q + 1))}
+                onClick={() => setQuantity((q) => Math.min(Math.max(1, availableStock), q + 1))}
                 className="inline-flex h-full w-10 items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
               >
                 <Plus className="h-4 w-4" strokeWidth={1.5} />
@@ -152,27 +207,29 @@ export function ProductDetailPage() {
             </Button>
           </div>
 
-          <div className="border-t border-border pt-5">
-            <h2 className="text-sm font-medium text-ink">Caractéristiques</h2>
-            <dl className="mt-3 divide-y divide-border text-sm">
-              {product.attributes.map((attr) => (
-                <div key={attr.label} className="flex justify-between py-2.5">
-                  <dt className="text-ink-secondary">{attr.label}</dt>
-                  <dd className="font-medium text-ink">{attr.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+          {attributeEntries.length > 0 ? (
+            <div className="border-t border-border pt-5">
+              <h2 className="text-sm font-medium text-ink">Caractéristiques</h2>
+              <dl className="mt-3 divide-y divide-border text-sm">
+                {attributeEntries.map(([key, value]) => (
+                  <div key={key} className="flex justify-between py-2.5">
+                    <dt className="text-ink-secondary">{key}</dt>
+                    <dd className="font-medium text-ink">{String(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}
         </div>
       </section>
 
-      {similar.length > 0 ? (
+      {product.similar.length > 0 ? (
         <section className="flex flex-col gap-4 border-t border-border pt-10">
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-normal text-ink">
             Dans le même secteur
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {similar.map((item) => (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {product.similar.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
           </div>

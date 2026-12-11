@@ -17,6 +17,7 @@ const ADMIN_NAV = [
   { to: '/admin', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
   { to: '/admin/secteurs', label: 'Secteurs', icon: Layers, end: false },
   { to: '/admin/categories', label: 'Catégories & attributs', icon: FolderTree, end: false },
+  { to: '/admin/produits', label: 'Produits', icon: Package, end: false },
   { to: '/admin/commandes', label: 'Commandes', icon: ShoppingCart, end: false },
 ];
 
