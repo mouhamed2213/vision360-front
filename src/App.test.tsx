@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from './app/providers';
 import { AppRoutes } from './app/router';
+import { accountService } from './services/account.service';
 import { cartService } from './services/cart.service';
 import { inventoryService } from './services/inventory.service';
 import { ordersService } from './services/orders.service';
@@ -305,5 +306,69 @@ describe('Navigation et écrans clés Vision 360', () => {
     expect(await screen.findByRole('heading', { name: 'Paiements' })).toBeInTheDocument();
     expect(await screen.findByText('V360-261211-000199')).toBeInTheDocument();
     expect(await screen.findByText('Encaisser COD')).toBeInTheDocument();
+  });
+
+  it('affiche l’espace compte client (profil, adresses, historique) chargé depuis l’API', async () => {
+    vi.spyOn(sectorsService, 'listPublicSectors').mockResolvedValue([]);
+    vi.spyOn(cartService, 'getCart').mockResolvedValue({
+      id: null,
+      items: [],
+      subtotalXof: 0,
+      itemCount: 0,
+      requiresShipping: false,
+    });
+    vi.spyOn(accountService, 'getProfile').mockResolvedValue({
+      id: 'u1',
+      email: 'fatou@vision360.sn',
+      firstName: 'Fatou',
+      lastName: 'Ndiaye',
+      phone: '+221771112233',
+      role: 'CUSTOMER',
+      emailVerifiedAt: '2026-12-11T09:00:00Z',
+      createdAt: '2026-12-11T09:00:00Z',
+    });
+    vi.spyOn(accountService, 'listAddresses').mockResolvedValue([
+      {
+        id: 'a1',
+        zoneId: 'z1',
+        recipient: 'Fatou Ndiaye',
+        phone: '+221771112233',
+        line: 'Rue MZ-42, Mermoz',
+        landmark: null,
+        isDefault: true,
+        zone: { id: 'z1', name: 'Mermoz', feeXof: 1500 },
+      },
+    ]);
+    vi.spyOn(accountService, 'listOrders').mockResolvedValue({
+      data: [
+        {
+          id: 'o1',
+          reference: 'V360-261211-000201',
+          status: 'DELIVERED',
+          subtotalXof: 18500,
+          shippingFeeXof: 1500,
+          totalXof: 20000,
+          createdAt: '2026-12-11T10:00:00Z',
+          itemsCount: 1,
+          zone: { id: 'z1', name: 'Mermoz', feeXof: 1500 },
+          latestPayment: {
+            id: 'p1',
+            method: 'WAVE',
+            status: 'SUCCEEDED',
+            paidAt: '2026-12-11T10:05:00Z',
+          },
+        },
+      ],
+      meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+    });
+    vi.spyOn(ordersService, 'listPublicZones').mockResolvedValue([
+      { id: 'z1', name: 'Mermoz', feeXof: 1500, isActive: true },
+    ]);
+
+    renderAt('/compte');
+    expect(await screen.findByRole('heading', { name: 'Mon compte' })).toBeInTheDocument();
+    expect(await screen.findByText(/fatou@vision360\.sn/)).toBeInTheDocument();
+    expect(await screen.findByText('V360-261211-000201')).toBeInTheDocument();
+    expect(await screen.findByText(/Rue MZ-42, Mermoz/)).toBeInTheDocument();
   });
 });
