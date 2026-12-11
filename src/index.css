@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Boutique — rampe chaude (sable, ivoire, encre) */
+  --color-bg: #f7f4ee;
+  --color-surface: #fdfbf7;
+  --color-raised: #efe9df;
+  --color-border: rgba(31, 27, 22, 0.1);
+  --color-border-strong: rgba(31, 27, 22, 0.18);
+  --color-ink: #1f1b16;
+  --color-ink-secondary: #5e554a;
+  --color-ink-muted: #70675c;
+
+  /* Accent unique — terre cuite sénégalaise (contraste > 5.4:1 sur texte clair) */
+  --color-accent: #b44a27;
+  --color-accent-hover: #993c1e;
+  --color-accent-soft: #f6e7e0;
+  --color-accent-ink: #7c2f16;
+
+  /* Sémantique */
+  --color-success: #16794b;
+  --color-success-soft: #e7f5ee;
+  --color-error: #c62828;
+  --color-error-soft: #fdecec;
+  --color-warning: #9a5b13;
+  --color-warning-soft: #fdf3e4;
+
+  /* Administration — rampe neutre graphite claire */
+  --color-admin-bg: #fafafa;
+  --color-admin-surface: #ffffff;
+  --color-admin-raised: #f4f4f5;
+  --color-admin-border: rgba(23, 23, 23, 0.09);
+  --color-admin-ink: #171717;
+  --color-admin-secondary: #525252;
+  --color-admin-muted: #737373;
+
+  /* Typographie */
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Newsreader', Georgia, serif;
+
+  /* Rayons */
+  --radius-tag: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+
+  /* Ombres neutres légères */
+  --shadow-xs: 0 1px 2px rgba(31, 27, 22, 0.05);
+  --shadow-float: 0 8px 24px rgba(31, 27, 22, 0.06);
+
+  /* Courbe unique de transition */
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
