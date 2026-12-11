@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from './app/providers';
@@ -6,6 +6,7 @@ import { AppRoutes } from './app/router';
 import { cartService } from './services/cart.service';
 import { inventoryService } from './services/inventory.service';
 import { ordersService } from './services/orders.service';
+import { paymentsService } from './services/payments.service';
 import { productsService, type PublicProduct } from './services/products.service';
 import { sectorsService } from './services/sectors.service';
 
@@ -220,5 +221,89 @@ describe('Navigation et écrans clés Vision 360', () => {
     renderAt('/panier');
     expect(await screen.findByRole('heading', { name: 'Panier' })).toBeInTheDocument();
     expect(await screen.findByText('Chemise en coton')).toBeInTheDocument();
+  });
+
+  it('n’affiche que le paiement à la livraison au checkout lorsque le mobile money est désactivé', async () => {
+    vi.spyOn(sectorsService, 'listPublicSectors').mockResolvedValue([]);
+    vi.spyOn(cartService, 'getCart').mockResolvedValue({
+      id: 'cart-1',
+      items: [
+        {
+          id: 'item-1',
+          variantId: 'v1',
+          sku: 'CHM-01',
+          variantLabel: 'Taille M',
+          productId: 'p1',
+          productName: 'Chemise en coton',
+          productSlug: 'chemise-coton',
+          type: 'PHYSICAL',
+          unitPriceXof: 18500,
+          quantity: 1,
+          lineTotalXof: 18500,
+          availableStock: 4,
+          imageUrl: null,
+          imageAlt: null,
+        },
+      ],
+      subtotalXof: 18500,
+      itemCount: 1,
+      requiresShipping: true,
+    });
+    vi.spyOn(ordersService, 'listPublicZones').mockResolvedValue([
+      { id: 'z1', name: 'Dakar Plateau', feeXof: 2000, isActive: true },
+    ]);
+    vi.spyOn(paymentsService, 'getPublicMethods').mockResolvedValue({
+      waveEnabled: false,
+      orangeMoneyEnabled: false,
+      cashOnDeliveryEnabled: true,
+      paymentMode: 'mock',
+    });
+
+    renderAt('/checkout');
+    expect(
+      await screen.findByRole('heading', { name: 'Finaliser la commande' }),
+    ).toBeInTheDocument();
+    const paymentGroup = await screen.findByRole('radiogroup', { name: 'Paiement' });
+    expect(within(paymentGroup).getByText('Paiement à la livraison')).toBeInTheDocument();
+    expect(within(paymentGroup).queryByText(/Wave/)).not.toBeInTheDocument();
+    expect(within(paymentGroup).queryByText(/Orange Money/)).not.toBeInTheDocument();
+  });
+
+  it('affiche l’écran admin des paiements avec les réglages mobile money', async () => {
+    vi.spyOn(paymentsService, 'getAdminSettings').mockResolvedValue({
+      id: 'default',
+      waveEnabled: true,
+      orangeMoneyEnabled: false,
+      cashOnDeliveryEnabled: true,
+      updatedAt: '2026-12-11T10:00:00Z',
+    });
+    vi.spyOn(paymentsService, 'listAdminPayments').mockResolvedValue({
+      data: [
+        {
+          id: 'pay-1',
+          orderId: 'o1',
+          method: 'CASH_ON_DELIVERY',
+          status: 'PENDING',
+          amountXof: 20500,
+          providerRef: null,
+          paidAt: null,
+          failureReason: null,
+          createdAt: '2026-12-11T10:00:00Z',
+          order: {
+            id: 'o1',
+            reference: 'V360-261211-000199',
+            contactName: 'Moussa Fall',
+            status: 'CONFIRMED',
+            totalXof: 20500,
+          },
+        },
+      ],
+      meta: { page: 1, pageSize: 30, total: 1, totalPages: 1 },
+    });
+
+    renderAt('/admin/paiements');
+    expect(await screen.findByRole('heading', { name: 'Paiements' })).toBeInTheDocument();
+    expect(await screen.findByText('V360-261211-000199')).toBeInTheDocument();
+    expect(await screen.findByText('Encaisser COD')).toBeInTheDocument();
   });
 });

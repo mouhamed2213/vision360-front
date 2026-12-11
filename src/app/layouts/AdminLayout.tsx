@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Boxes,
+  CreditCard,
   FolderTree,
   Layers,
   LayoutDashboard,
@@ -21,6 +22,7 @@ const ADMIN_NAV = [
   { to: '/admin/produits', label: 'Produits', icon: Package, end: false },
   { to: '/admin/stock', label: 'Stock', icon: Boxes, end: false },
   { to: '/admin/commandes', label: 'Commandes', icon: ShoppingCart, end: false },
+  { to: '/admin/paiements', label: 'Paiements', icon: CreditCard, end: false },
 ];
 
 export function AdminLayout() {

@@ -61,6 +61,9 @@ const AdminStockPage = lazy(() =>
 const AdminOrdersPage = lazy(() =>
   import('../modules/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })),
 );
+const AdminPaymentsPage = lazy(() =>
+  import('../modules/admin/AdminPaymentsPage').then((m) => ({ default: m.AdminPaymentsPage })),
+);
 
 function RouteFallback() {
   return <StateBlock kind="loading" title="Chargement de la page" />;
@@ -110,6 +113,7 @@ export function AppRoutes() {
           <Route path="produits" element={<AdminProductsPage />} />
           <Route path="stock" element={<AdminStockPage />} />
           <Route path="commandes" element={<AdminOrdersPage />} />
+          <Route path="paiements" element={<AdminPaymentsPage />} />
         </Route>
       </Routes>
     </Suspense>
