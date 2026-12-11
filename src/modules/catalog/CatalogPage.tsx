@@ -1,52 +1,43 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ProductCard } from '../../components/shared/ProductCard';
+import { SeoHead } from '../../components/shared/SeoHead';
 import { Button } from '../../components/ui/Button';
 import { StateBlock } from '../../components/ui/StateBlock';
-import { DEMO_PRODUCTS, DEMO_SECTORS } from '../../lib/demo-data';
+import { usePublicProducts } from '../../hooks/useProducts';
+import { usePublicSectors } from '../../hooks/useSectors';
+import type { ProductType } from '../../services/products.service';
 
-type SortOption = 'default' | 'price-asc' | 'price-desc';
+type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name_asc';
 
 export function CatalogPage() {
   const [query, setQuery] = useState('');
   const [sectorFilter, setSectorFilter] = useState<string>('all');
-  const [typeFilter, setTypeFilter] = useState<'all' | 'PHYSICAL' | 'DIGITAL'>('all');
-  const [sort, setSort] = useState<SortOption>('default');
+  const [typeFilter, setTypeFilter] = useState<'all' | ProductType>('all');
+  const [sort, setSort] = useState<SortOption>('newest');
+  const [page, setPage] = useState(1);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const filteredProducts = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = DEMO_PRODUCTS.filter((p) => {
-      if (sectorFilter !== 'all' && p.sectorSlug !== sectorFilter) return false;
-      if (typeFilter !== 'all' && p.type !== typeFilter) return false;
-      if (q && !`${p.name} ${p.shortDescription} ${p.categoryName}`.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
+  const sectorsQuery = usePublicSectors();
+  const productsQuery = usePublicProducts({
+    ...(sectorFilter !== 'all' ? { sector: sectorFilter } : {}),
+    ...(typeFilter !== 'all' ? { type: typeFilter } : {}),
+    ...(query.trim() ? { q: query.trim() } : {}),
+    sort,
+    page,
+    pageSize: 12,
+  });
 
-    if (sort === 'price-asc') {
-      return [...list].sort(
-        (a, b) =>
-          Math.min(...a.variants.map((v) => v.priceXof)) -
-          Math.min(...b.variants.map((v) => v.priceXof)),
-      );
-    }
-    if (sort === 'price-desc') {
-      return [...list].sort(
-        (a, b) =>
-          Math.min(...b.variants.map((v) => v.priceXof)) -
-          Math.min(...a.variants.map((v) => v.priceXof)),
-      );
-    }
-    return list;
-  }, [query, sectorFilter, typeFilter, sort]);
+  const sectors = sectorsQuery.data ?? [];
+  const products = productsQuery.data?.data ?? [];
+  const meta = productsQuery.data?.meta;
 
   const resetFilters = () => {
     setQuery('');
     setSectorFilter('all');
     setTypeFilter('all');
-    setSort('default');
+    setSort('newest');
+    setPage(1);
   };
 
   const filterControls = (
@@ -56,7 +47,10 @@ export function CatalogPage() {
         <div className="flex flex-col gap-1">
           <button
             type="button"
-            onClick={() => setSectorFilter('all')}
+            onClick={() => {
+              setSectorFilter('all');
+              setPage(1);
+            }}
             className={[
               'flex h-9 items-center rounded-[var(--radius-control)] px-3 text-left text-sm cursor-pointer',
               sectorFilter === 'all'
@@ -66,11 +60,14 @@ export function CatalogPage() {
           >
             Tous les secteurs
           </button>
-          {DEMO_SECTORS.map((s) => (
+          {sectors.map((s) => (
             <button
               key={s.slug}
               type="button"
-              onClick={() => setSectorFilter(s.slug)}
+              onClick={() => {
+                setSectorFilter(s.slug);
+                setPage(1);
+              }}
               className={[
                 'flex h-9 items-center rounded-[var(--radius-control)] px-3 text-left text-sm cursor-pointer',
                 sectorFilter === s.slug
@@ -95,7 +92,10 @@ export function CatalogPage() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setTypeFilter(item.id as 'all' | 'PHYSICAL' | 'DIGITAL')}
+              onClick={() => {
+                setTypeFilter(item.id as 'all' | ProductType);
+                setPage(1);
+              }}
               className={[
                 'flex h-9 items-center rounded-[var(--radius-control)] px-3 text-left text-sm cursor-pointer',
                 typeFilter === item.id
@@ -113,13 +113,18 @@ export function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <SeoHead
+        title="Catalogue"
+        description="Explorez tous les produits disponibles sur Vision 360 par secteur, format et prix en FCFA."
+      />
+
       <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-[family-name:var(--font-display)] text-3xl font-normal text-ink sm:text-4xl">
             Catalogue
           </h1>
           <p className="mt-1 text-sm text-ink-secondary tabular-nums">
-            {filteredProducts.length} article{filteredProducts.length > 1 ? 's' : ''}
+            {meta ? `${meta.total} article${meta.total > 1 ? 's' : ''}` : 'Chargement...'}
           </p>
         </div>
 
@@ -132,7 +137,10 @@ export function CatalogPage() {
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
               placeholder="Rechercher un article"
               aria-label="Rechercher un article"
               className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted"
@@ -142,12 +150,16 @@ export function CatalogPage() {
           <select
             aria-label="Trier les produits"
             value={sort}
-            onChange={(e) => setSort(e.target.value as SortOption)}
+            onChange={(e) => {
+              setSort(e.target.value as SortOption);
+              setPage(1);
+            }}
             className="h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-sm text-ink"
           >
-            <option value="default">Pertinence</option>
-            <option value="price-asc">Prix croissant</option>
-            <option value="price-desc">Prix décroissant</option>
+            <option value="newest">Nouveautés</option>
+            <option value="price_asc">Prix croissant</option>
+            <option value="price_desc">Prix décroissant</option>
+            <option value="name_asc">Nom A–Z</option>
           </select>
 
           <Button
@@ -199,8 +211,21 @@ export function CatalogPage() {
       <div className="grid gap-8 lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">{filterControls}</aside>
 
-        <div className="lg:col-span-9">
-          {filteredProducts.length === 0 ? (
+        <div className="flex flex-col gap-6 lg:col-span-9">
+          {productsQuery.isLoading ? (
+            <StateBlock kind="loading" title="Chargement du catalogue" />
+          ) : productsQuery.isError ? (
+            <StateBlock
+              kind="error"
+              title="Impossible de charger le catalogue"
+              description="Vérifiez votre connexion et réessayez."
+              action={
+                <Button variant="secondary" onClick={() => void productsQuery.refetch()}>
+                  Réessayer
+                </Button>
+              }
+            />
+          ) : products.length === 0 ? (
             <StateBlock
               kind="empty"
               title="Aucun résultat"
@@ -212,11 +237,42 @@ export function CatalogPage() {
               }
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+
+              {meta && meta.totalPages > 1 ? (
+                <nav
+                  aria-label="Pagination"
+                  className="flex items-center justify-between border-t border-border pt-4 text-sm"
+                >
+                  <span className="text-ink-secondary tabular-nums">
+                    Page {meta.page} sur {meta.totalPages}
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    >
+                      Précédent
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={page >= meta.totalPages}
+                      onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+                    >
+                      Suivant
+                    </Button>
+                  </div>
+                </nav>
+              ) : null}
+            </>
           )}
         </div>
       </div>

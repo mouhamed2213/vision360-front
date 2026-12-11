@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ProductCard } from '../../components/shared/ProductCard';
+import { SeoHead } from '../../components/shared/SeoHead';
 import { Button } from '../../components/ui/Button';
 import { StateBlock } from '../../components/ui/StateBlock';
+import { usePublicProducts } from '../../hooks/useProducts';
 import { usePublicSector } from '../../hooks/useSectors';
-import { DEMO_PRODUCTS } from '../../lib/demo-data';
 import { ApiError } from '../../services/api-client';
 
 export function SectorPage() {
   const { slug } = useParams<{ slug: string }>();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const sectorQuery = usePublicSector(slug);
+  const productsQuery = usePublicProducts({
+    ...(slug ? { sector: slug } : {}),
+    ...(selectedCategory !== 'all' ? { category: selectedCategory } : {}),
+  });
 
   if (sectorQuery.isLoading) {
     return <StateBlock kind="loading" title="Chargement du secteur" />;
@@ -41,14 +46,15 @@ export function SectorPage() {
     return null;
   }
 
-  const products = DEMO_PRODUCTS.filter(
-    (p) =>
-      p.sectorSlug === sector.slug &&
-      (selectedCategory === 'all' || p.categorySlug === selectedCategory),
-  );
+  const products = productsQuery.data?.data ?? [];
 
   return (
     <div className="flex flex-col gap-8">
+      <SeoHead
+        title={sector.name}
+        description={sector.description ?? `Découvrez le secteur ${sector.name} sur Vision 360.`}
+      />
+
       <header className="flex flex-col gap-2 border-b border-border pb-6">
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-normal text-ink sm:text-4xl">
           {sector.name}
@@ -106,11 +112,13 @@ export function SectorPage() {
         </div>
       </header>
 
-      {products.length === 0 ? (
+      {productsQuery.isLoading ? (
+        <StateBlock kind="loading" title="Chargement des produits" />
+      ) : products.length === 0 ? (
         <StateBlock
           kind="empty"
           title="Aucun article dans cette sélection"
-          description="Les produits réels de ce secteur seront gérés dès l’étape E6 (Catalogue)."
+          description="Aucun produit actif n’est encore publié ici."
           action={
             <Button variant="secondary" onClick={() => setSelectedCategory('all')}>
               Afficher tout le secteur

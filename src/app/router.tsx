@@ -52,6 +52,9 @@ const AdminSectorsPage = lazy(() =>
 const AdminCategoriesPage = lazy(() =>
   import('../modules/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })),
 );
+const AdminProductsPage = lazy(() =>
+  import('../modules/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage })),
+);
 const AdminOrdersPage = lazy(() =>
   import('../modules/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })),
 );
@@ -101,6 +104,7 @@ export function AppRoutes() {
           <Route index element={<AdminDashboardPage />} />
           <Route path="secteurs" element={<AdminSectorsPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
+          <Route path="produits" element={<AdminProductsPage />} />
           <Route path="commandes" element={<AdminOrdersPage />} />
         </Route>
       </Routes>
