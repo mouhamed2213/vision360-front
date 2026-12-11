@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from './app/providers';
 import { AppRoutes } from './app/router';
+import { cartService } from './services/cart.service';
 import { inventoryService } from './services/inventory.service';
 import { productsService, type PublicProduct } from './services/products.service';
 import { sectorsService } from './services/sectors.service';
@@ -52,6 +53,13 @@ describe('Navigation et écrans clés Vision 360', () => {
   });
 
   it('affiche la page d’accueil avec les secteurs et produits chargés depuis l’API', async () => {
+    vi.spyOn(cartService, 'getCart').mockResolvedValue({
+      id: null,
+      items: [],
+      subtotalXof: 0,
+      itemCount: 0,
+      requiresShipping: false,
+    });
     vi.spyOn(sectorsService, 'listPublicSectors').mockResolvedValue([
       {
         id: 's1',
@@ -78,6 +86,30 @@ describe('Navigation et écrans clés Vision 360', () => {
   });
 
   it('affiche le catalogue et les écrans admin (secteurs, produits, commandes)', async () => {
+    vi.spyOn(cartService, 'getCart').mockResolvedValue({
+      id: 'cart-1',
+      items: [
+        {
+          id: 'item-1',
+          variantId: 'v1',
+          sku: 'CHM-01',
+          variantLabel: 'Taille M',
+          productId: 'p1',
+          productName: 'Chemise en coton',
+          productSlug: 'chemise-coton',
+          type: 'PHYSICAL',
+          unitPriceXof: 18500,
+          quantity: 2,
+          lineTotalXof: 37000,
+          availableStock: 4,
+          imageUrl: null,
+          imageAlt: null,
+        },
+      ],
+      subtotalXof: 37000,
+      itemCount: 2,
+      requiresShipping: true,
+    });
     vi.spyOn(sectorsService, 'listPublicSectors').mockResolvedValue([]);
     vi.spyOn(productsService, 'listPublic').mockResolvedValue({
       data: [sampleProduct],
@@ -133,5 +165,37 @@ describe('Navigation et écrans clés Vision 360', () => {
     renderAt('/admin/stock');
     expect(await screen.findByRole('heading', { name: 'Stock' })).toBeInTheDocument();
     expect(await screen.findByText('CHM-01')).toBeInTheDocument();
+  });
+
+  it('affiche le panier chargé depuis l’API', async () => {
+    vi.spyOn(sectorsService, 'listPublicSectors').mockResolvedValue([]);
+    vi.spyOn(cartService, 'getCart').mockResolvedValue({
+      id: 'cart-1',
+      items: [
+        {
+          id: 'item-1',
+          variantId: 'v1',
+          sku: 'CHM-01',
+          variantLabel: 'Taille M',
+          productId: 'p1',
+          productName: 'Chemise en coton',
+          productSlug: 'chemise-coton',
+          type: 'PHYSICAL',
+          unitPriceXof: 18500,
+          quantity: 2,
+          lineTotalXof: 37000,
+          availableStock: 4,
+          imageUrl: null,
+          imageAlt: null,
+        },
+      ],
+      subtotalXof: 37000,
+      itemCount: 2,
+      requiresShipping: true,
+    });
+
+    renderAt('/panier');
+    expect(await screen.findByRole('heading', { name: 'Panier' })).toBeInTheDocument();
+    expect(await screen.findByText('Chemise en coton')).toBeInTheDocument();
   });
 });
