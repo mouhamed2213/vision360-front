@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Boxes,
   FolderTree,
   Layers,
   LayoutDashboard,
@@ -18,6 +19,7 @@ const ADMIN_NAV = [
   { to: '/admin/secteurs', label: 'Secteurs', icon: Layers, end: false },
   { to: '/admin/categories', label: 'Catégories & attributs', icon: FolderTree, end: false },
   { to: '/admin/produits', label: 'Produits', icon: Package, end: false },
+  { to: '/admin/stock', label: 'Stock', icon: Boxes, end: false },
   { to: '/admin/commandes', label: 'Commandes', icon: ShoppingCart, end: false },
 ];
 

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from './app/providers';
 import { AppRoutes } from './app/router';
+import { inventoryService } from './services/inventory.service';
 import { productsService, type PublicProduct } from './services/products.service';
 import { sectorsService } from './services/sectors.service';
 
@@ -101,5 +102,36 @@ describe('Navigation et écrans clés Vision 360', () => {
     renderAt('/admin/commandes');
     expect(await screen.findByRole('heading', { name: 'Commandes' })).toBeInTheDocument();
     expect(screen.getByText('V360-261211-000142')).toBeInTheDocument();
+  });
+
+  it('affiche l’écran admin de stock', async () => {
+    vi.spyOn(inventoryService, 'listStock').mockResolvedValue({
+      data: [
+        {
+          variantId: 'v1',
+          onHand: 10,
+          reserved: 2,
+          available: 8,
+          updatedAt: '2026-12-11T10:00:00Z',
+          variant: {
+            id: 'v1',
+            sku: 'CHM-01',
+            label: 'Taille M',
+            priceXof: 18500,
+            isActive: true,
+            product: { id: 'p1', name: 'Chemise en coton', slug: 'chemise-coton', isActive: true },
+          },
+        },
+      ],
+      meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+    });
+    vi.spyOn(inventoryService, 'listMovements').mockResolvedValue({
+      data: [],
+      meta: { page: 1, pageSize: 20, total: 0, totalPages: 1 },
+    });
+
+    renderAt('/admin/stock');
+    expect(await screen.findByRole('heading', { name: 'Stock' })).toBeInTheDocument();
+    expect(await screen.findByText('CHM-01')).toBeInTheDocument();
   });
 });
