@@ -5,6 +5,7 @@ import { AppProviders } from './app/providers';
 import { AppRoutes } from './app/router';
 import { cartService } from './services/cart.service';
 import { inventoryService } from './services/inventory.service';
+import { ordersService } from './services/orders.service';
 import { productsService, type PublicProduct } from './services/products.service';
 import { sectorsService } from './services/sectors.service';
 
@@ -131,9 +132,31 @@ describe('Navigation et écrans clés Vision 360', () => {
     expect(await screen.findByText('Chemise en coton')).toBeInTheDocument();
     adminProducts.unmount();
 
+    vi.spyOn(ordersService, 'listAdminOrders').mockResolvedValue({
+      data: [
+        {
+          id: 'o1',
+          reference: 'V360-261211-000142',
+          contactName: 'Fatou Ndiaye',
+          contactEmail: 'fatou@example.sn',
+          contactPhone: '+221774128810',
+          status: 'CONFIRMED',
+          subtotalXof: 24000,
+          shippingFeeXof: 2000,
+          totalXof: 26000,
+          expiresAt: null,
+          createdAt: '2026-12-11T10:00:00Z',
+          zone: { id: 'z1', name: 'Dakar', feeXof: 2000 },
+          items: [],
+          shipment: null,
+        },
+      ],
+      meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+    });
+
     renderAt('/admin/commandes');
     expect(await screen.findByRole('heading', { name: 'Commandes' })).toBeInTheDocument();
-    expect(screen.getByText('V360-261211-000142')).toBeInTheDocument();
+    expect(await screen.findByText('V360-261211-000142')).toBeInTheDocument();
   });
 
   it('affiche l’écran admin de stock', async () => {
