@@ -11,6 +11,9 @@ const HomePage = lazy(() =>
 const SectorPage = lazy(() =>
   import('../modules/sectors/SectorPage').then((m) => ({ default: m.SectorPage })),
 );
+const CategoryPage = lazy(() =>
+  import('../modules/sectors/CategoryPage').then((m) => ({ default: m.CategoryPage })),
+);
 const CatalogPage = lazy(() =>
   import('../modules/catalog/CatalogPage').then((m) => ({ default: m.CatalogPage })),
 );
@@ -42,6 +45,12 @@ const ForgotPasswordPage = lazy(() =>
 );
 const AdminDashboardPage = lazy(() =>
   import('../modules/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
+);
+const AdminSectorsPage = lazy(() =>
+  import('../modules/admin/AdminSectorsPage').then((m) => ({ default: m.AdminSectorsPage })),
+);
+const AdminCategoriesPage = lazy(() =>
+  import('../modules/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })),
 );
 const AdminOrdersPage = lazy(() =>
   import('../modules/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })),
@@ -75,6 +84,7 @@ export function AppRoutes() {
         <Route element={<StoreLayout />}>
           <Route index element={<HomePage />} />
           <Route path="/secteurs/:slug" element={<SectorPage />} />
+          <Route path="/secteurs/:slug/:categorySlug" element={<CategoryPage />} />
           <Route path="/catalogue" element={<CatalogPage />} />
           <Route path="/produits/:slug" element={<ProductDetailPage />} />
           <Route path="/panier" element={<CartPage />} />
@@ -89,6 +99,8 @@ export function AppRoutes() {
 
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboardPage />} />
+          <Route path="secteurs" element={<AdminSectorsPage />} />
+          <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="commandes" element={<AdminOrdersPage />} />
         </Route>
       </Routes>

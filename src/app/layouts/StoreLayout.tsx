@@ -2,10 +2,11 @@ import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { DemoBanner } from '../../components/ui/DemoBanner';
-import { DEMO_SECTORS } from '../../lib/demo-data';
+import { usePublicSectors } from '../../hooks/useSectors';
 
 export function StoreLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { data: sectors = [] } = usePublicSectors();
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
@@ -37,7 +38,7 @@ export function StoreLayout() {
             </Link>
 
             <nav aria-label="Secteurs" className="hidden items-center gap-1 lg:flex">
-              {DEMO_SECTORS.map((sector) => (
+              {sectors.map((sector) => (
                 <NavLink
                   key={sector.slug}
                   to={`/secteurs/${sector.slug}`}
@@ -127,7 +128,7 @@ export function StoreLayout() {
             className="border-t border-border bg-surface px-4 py-4 lg:hidden"
           >
             <div className="flex flex-col gap-1">
-              {DEMO_SECTORS.map((sector) => (
+              {sectors.map((sector) => (
                 <NavLink
                   key={sector.slug}
                   to={`/secteurs/${sector.slug}`}
@@ -188,7 +189,7 @@ export function StoreLayout() {
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium text-ink">Secteurs</span>
             <div className="flex flex-col gap-1.5 text-sm text-ink-secondary">
-              {DEMO_SECTORS.map((sector) => (
+              {sectors.map((sector) => (
                 <Link key={sector.slug} to={`/secteurs/${sector.slug}`} className="hover:text-ink">
                   {sector.name}
                 </Link>

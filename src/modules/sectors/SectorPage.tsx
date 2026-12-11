@@ -3,20 +3,30 @@ import { Link, useParams } from 'react-router-dom';
 import { ProductCard } from '../../components/shared/ProductCard';
 import { Button } from '../../components/ui/Button';
 import { StateBlock } from '../../components/ui/StateBlock';
-import { DEMO_PRODUCTS, DEMO_SECTORS } from '../../lib/demo-data';
+import { usePublicSector } from '../../hooks/useSectors';
+import { DEMO_PRODUCTS } from '../../lib/demo-data';
+import { ApiError } from '../../services/api-client';
 
 export function SectorPage() {
   const { slug } = useParams<{ slug: string }>();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const sectorQuery = usePublicSector(slug);
 
-  const sector = DEMO_SECTORS.find((s) => s.slug === slug);
+  if (sectorQuery.isLoading) {
+    return <StateBlock kind="loading" title="Chargement du secteur" />;
+  }
 
-  if (!sector) {
+  if (sectorQuery.isError) {
+    const isNotFound = sectorQuery.error instanceof ApiError && sectorQuery.error.status === 404;
     return (
       <StateBlock
-        kind="empty"
-        title="Secteur introuvable"
-        description="Ce secteur n’existe pas ou n’est plus actif."
+        kind={isNotFound ? 'empty' : 'error'}
+        title={isNotFound ? 'Secteur introuvable' : 'Impossible de charger le secteur'}
+        description={
+          isNotFound
+            ? 'Ce secteur n’existe pas ou a été désactivé.'
+            : 'Vérifiez votre connexion et réessayez.'
+        }
         action={
           <Link to="/catalogue">
             <Button variant="secondary">Parcourir le catalogue</Button>
@@ -24,6 +34,11 @@ export function SectorPage() {
         }
       />
     );
+  }
+
+  const sector = sectorQuery.data;
+  if (!sector) {
+    return null;
   }
 
   const products = DEMO_PRODUCTS.filter(
@@ -38,11 +53,17 @@ export function SectorPage() {
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-normal text-ink sm:text-4xl">
           {sector.name}
         </h1>
-        <p className="max-w-2xl text-sm leading-6 text-ink-secondary sm:text-base">
-          {sector.summary}
-        </p>
+        {sector.description ? (
+          <p className="max-w-2xl text-sm leading-6 text-ink-secondary sm:text-base">
+            {sector.description}
+          </p>
+        ) : null}
 
-        <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Catégories">
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          role="tablist"
+          aria-label="Catégories"
+        >
           <button
             type="button"
             role="tab"
@@ -58,21 +79,29 @@ export function SectorPage() {
             Toutes les catégories
           </button>
           {sector.categories.map((cat) => (
-            <button
-              key={cat.slug}
-              type="button"
-              role="tab"
-              aria-selected={selectedCategory === cat.slug}
-              onClick={() => setSelectedCategory(cat.slug)}
-              className={[
-                'h-9 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors duration-150 cursor-pointer',
-                selectedCategory === cat.slug
-                  ? 'border-b-2 border-accent bg-surface text-ink'
-                  : 'text-ink-secondary hover:bg-raised hover:text-ink',
-              ].join(' ')}
-            >
-              {cat.name}
-            </button>
+            <div key={cat.id} className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedCategory === cat.slug}
+                onClick={() => setSelectedCategory(cat.slug)}
+                className={[
+                  'h-9 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors duration-150 cursor-pointer',
+                  selectedCategory === cat.slug
+                    ? 'border-b-2 border-accent bg-surface text-ink'
+                    : 'text-ink-secondary hover:bg-raised hover:text-ink',
+                ].join(' ')}
+              >
+                {cat.name}
+              </button>
+              <Link
+                to={`/secteurs/${sector.slug}/${cat.slug}`}
+                className="text-xs text-ink-muted hover:text-accent-ink"
+                aria-label={`Ouvrir la page ${cat.name}`}
+              >
+                →
+              </Link>
+            </div>
           ))}
         </div>
       </header>
@@ -80,8 +109,8 @@ export function SectorPage() {
       {products.length === 0 ? (
         <StateBlock
           kind="empty"
-          title="Aucun article dans cette catégorie"
-          description="Essayez une autre catégorie ou explorez l’ensemble du catalogue."
+          title="Aucun article dans cette sélection"
+          description="Les produits réels de ce secteur seront gérés dès l’étape E6 (Catalogue)."
           action={
             <Button variant="secondary" onClick={() => setSelectedCategory('all')}>
               Afficher tout le secteur
