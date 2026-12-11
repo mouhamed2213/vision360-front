@@ -7,15 +7,18 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Price } from '../../components/ui/Price';
 import { StateBlock } from '../../components/ui/StateBlock';
+import { useAddCartItem } from '../../hooks/useCart';
 import { usePublicProduct } from '../../hooks/useProducts';
 import { ApiError } from '../../services/api-client';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const productQuery = usePublicProduct(slug);
+  const addCartItem = useAddCartItem();
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
 
   if (productQuery.isLoading) {
     return <StateBlock kind="loading" title="Chargement de la fiche produit" />;
@@ -74,9 +77,18 @@ export function ProductDetailPage() {
       : undefined,
   };
 
-  const handleAdd = () => {
-    setAddedFeedback(true);
-    setTimeout(() => setAddedFeedback(false), 2500);
+  const handleAdd = async () => {
+    if (!variant) return;
+    setCartError(null);
+    try {
+      await addCartItem.mutateAsync({ variantId: variant.id, quantity });
+      setAddedFeedback(true);
+      setTimeout(() => setAddedFeedback(false), 2500);
+    } catch (error) {
+      setCartError(
+        error instanceof ApiError ? error.message : 'Impossible d’ajouter cet article au panier.',
+      );
+    }
   };
 
   return (
@@ -195,17 +207,30 @@ export function ProductDetailPage() {
               </button>
             </div>
 
-            <Button size="lg" disabled={!isAvailable} onClick={handleAdd} className="flex-1">
+            <Button
+              size="lg"
+              disabled={!isAvailable || addCartItem.isPending}
+              onClick={() => void handleAdd()}
+              className="flex-1"
+            >
               {addedFeedback ? (
                 <>
                   <Check className="h-4 w-4" strokeWidth={1.5} />
                   Ajouté au panier
                 </>
+              ) : addCartItem.isPending ? (
+                'Ajout en cours...'
               ) : (
                 'Ajouter au panier'
               )}
             </Button>
           </div>
+
+          {cartError ? (
+            <p role="alert" className="text-sm text-error">
+              {cartError}
+            </p>
+          ) : null}
 
           {attributeEntries.length > 0 ? (
             <div className="border-t border-border pt-5">

@@ -2,11 +2,14 @@ import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { DemoBanner } from '../../components/ui/DemoBanner';
+import { useCart } from '../../hooks/useCart';
 import { usePublicSectors } from '../../hooks/useSectors';
 
 export function StoreLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { data: sectors = [] } = usePublicSectors();
+  const { data: cart } = useCart();
+  const itemCount = cart?.itemCount ?? 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
@@ -102,7 +105,7 @@ export function StoreLayout() {
             >
               <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
               <span className="hidden sm:inline">Panier</span>
-              <span className="tabular-nums text-xs text-ink-muted">2</span>
+              <span className="tabular-nums text-xs text-ink-muted">{itemCount}</span>
             </Link>
 
             <Link
