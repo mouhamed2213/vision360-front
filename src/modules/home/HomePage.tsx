@@ -4,9 +4,13 @@ import { ProductCard } from '../../components/shared/ProductCard';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Price } from '../../components/ui/Price';
-import { DEMO_PRODUCTS, DEMO_SECTORS } from '../../lib/demo-data';
+import { StateBlock } from '../../components/ui/StateBlock';
+import { usePublicSectors } from '../../hooks/useSectors';
+import { DEMO_PRODUCTS } from '../../lib/demo-data';
 
 export function HomePage() {
+  const sectorsQuery = usePublicSectors();
+  const sectors = sectorsQuery.data ?? [];
   const featured = DEMO_PRODUCTS.filter((p) => p.isFeatured);
   const heroProduct = DEMO_PRODUCTS[0];
   const heroPrice = heroProduct?.variants[0]?.priceXof ?? 18500;
@@ -82,26 +86,51 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {DEMO_SECTORS.map((sector) => (
-            <Link
-              key={sector.slug}
-              to={`/secteurs/${sector.slug}`}
-              className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-5 transition-colors duration-150 hover:border-border-strong"
-            >
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="h-4 w-[3px] rounded-full bg-accent" aria-hidden="true" />
-                  <h3 className="text-base font-medium text-ink">{sector.name}</h3>
+        {sectorsQuery.isLoading ? (
+          <StateBlock kind="loading" title="Chargement des secteurs" />
+        ) : sectorsQuery.isError ? (
+          <StateBlock
+            kind="error"
+            title="Secteurs indisponibles"
+            description="L’API backend ne répond pas pour le moment."
+            action={
+              <Button variant="secondary" onClick={() => void sectorsQuery.refetch()}>
+                Réessayer
+              </Button>
+            }
+          />
+        ) : sectors.length === 0 ? (
+          <StateBlock
+            kind="empty"
+            title="Aucun secteur actif"
+            description="Créez et activez un secteur depuis l’administration."
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {sectors.map((sector) => (
+              <Link
+                key={sector.slug}
+                to={`/secteurs/${sector.slug}`}
+                className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-5 transition-colors duration-150 hover:border-border-strong"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="h-4 w-[3px] rounded-full bg-accent" aria-hidden="true" />
+                    <h3 className="text-base font-medium text-ink">{sector.name}</h3>
+                  </div>
+                  {sector.description ? (
+                    <p className="text-[13px] leading-5 text-ink-secondary">{sector.description}</p>
+                  ) : null}
                 </div>
-                <p className="text-[13px] leading-5 text-ink-secondary">{sector.summary}</p>
-              </div>
-              <span className="text-xs text-ink-muted">
-                {sector.categories.map((c) => c.name).join(' · ')}
-              </span>
-            </Link>
-          ))}
-        </div>
+                <span className="text-xs text-ink-muted">
+                  {sector.categories.length > 0
+                    ? sector.categories.map((c) => c.name).join(' · ')
+                    : 'Voir le secteur'}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="featured-heading" className="flex flex-col gap-5">

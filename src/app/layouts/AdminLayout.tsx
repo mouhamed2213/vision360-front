@@ -1,10 +1,22 @@
-import { ArrowLeft, LayoutDashboard, Menu, Package, ShoppingCart, Users, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  FolderTree,
+  Layers,
+  LayoutDashboard,
+  Menu,
+  Package,
+  ShoppingCart,
+  Users,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { DemoBanner } from '../../components/ui/DemoBanner';
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
+  { to: '/admin/secteurs', label: 'Secteurs', icon: Layers, end: false },
+  { to: '/admin/categories', label: 'Catégories & attributs', icon: FolderTree, end: false },
   { to: '/admin/commandes', label: 'Commandes', icon: ShoppingCart, end: false },
 ];
 
