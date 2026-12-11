@@ -1,0 +1,97 @@
+import { Suspense, lazy } from 'react';
+import { Link, Route, Routes } from 'react-router-dom';
+import { Button } from '../components/ui/Button';
+import { StateBlock } from '../components/ui/StateBlock';
+import { AdminLayout } from './layouts/AdminLayout';
+import { StoreLayout } from './layouts/StoreLayout';
+
+const HomePage = lazy(() =>
+  import('../modules/home/HomePage').then((m) => ({ default: m.HomePage })),
+);
+const SectorPage = lazy(() =>
+  import('../modules/sectors/SectorPage').then((m) => ({ default: m.SectorPage })),
+);
+const CatalogPage = lazy(() =>
+  import('../modules/catalog/CatalogPage').then((m) => ({ default: m.CatalogPage })),
+);
+const ProductDetailPage = lazy(() =>
+  import('../modules/products/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })),
+);
+const CartPage = lazy(() =>
+  import('../modules/cart/CartPage').then((m) => ({ default: m.CartPage })),
+);
+const CheckoutPage = lazy(() =>
+  import('../modules/checkout/CheckoutPage').then((m) => ({ default: m.CheckoutPage })),
+);
+const OrderConfirmationPage = lazy(() =>
+  import('../modules/orders/OrderConfirmationPage').then((m) => ({
+    default: m.OrderConfirmationPage,
+  })),
+);
+const AccountPage = lazy(() =>
+  import('../modules/account/AccountPage').then((m) => ({ default: m.AccountPage })),
+);
+const LoginPage = lazy(() =>
+  import('../modules/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('../modules/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import('../modules/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const AdminDashboardPage = lazy(() =>
+  import('../modules/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
+);
+const AdminOrdersPage = lazy(() =>
+  import('../modules/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })),
+);
+
+function RouteFallback() {
+  return <StateBlock kind="loading" title="Chargement de la page" />;
+}
+
+function NotFoundPage() {
+  return (
+    <div className="mx-auto max-w-xl">
+      <StateBlock
+        kind="empty"
+        title="Page introuvable"
+        description="L’adresse demandée ne correspond à aucune page de Vision 360."
+        action={
+          <Link to="/">
+            <Button variant="secondary">Retour à l’accueil</Button>
+          </Link>
+        }
+      />
+    </div>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route element={<StoreLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="/secteurs/:slug" element={<SectorPage />} />
+          <Route path="/catalogue" element={<CatalogPage />} />
+          <Route path="/produits/:slug" element={<ProductDetailPage />} />
+          <Route path="/panier" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/commandes/:reference" element={<OrderConfirmationPage />} />
+          <Route path="/compte" element={<AccountPage />} />
+          <Route path="/connexion" element={<LoginPage />} />
+          <Route path="/inscription" element={<RegisterPage />} />
+          <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="commandes" element={<AdminOrdersPage />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
