@@ -26,7 +26,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run dev -- --port ${FRONT_PORT} --strictPort`,
+    command: `pnpm dev -- --port ${FRONT_PORT} --strictPort`,
     url: FRONT_URL,
     reuseExistingServer: false,
     timeout: 60_000,
