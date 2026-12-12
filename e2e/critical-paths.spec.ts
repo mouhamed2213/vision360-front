@@ -136,7 +136,7 @@ test.describe.serial('Vision 360 — 9 parcours critiques de bout en bout (E13)'
     await page.getByLabel('Adresse e-mail').fill(ADMIN_EMAIL);
     await page.getByLabel('Mot de passe').fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(/\/compte/);
+    await expect(page).toHaveURL(/\/admin/);
 
     await page.goto('/admin/produits');
     await expect(page.getByRole('heading', { name: 'Produits', exact: true })).toBeVisible();
@@ -456,7 +456,7 @@ test.describe.serial('Vision 360 — 9 parcours critiques de bout en bout (E13)'
     await page.getByLabel('Adresse e-mail').fill(ADMIN_EMAIL);
     await page.getByLabel('Mot de passe').fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(/\/compte/);
+    await expect(page).toHaveURL(/\/admin/);
 
     await page.goto('/admin/commandes');
     await expect(page.getByRole('heading', { name: 'Commandes', exact: true })).toBeVisible();
