@@ -32,9 +32,12 @@ export function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
     try {
-      await authService.login(values);
-      await queryClient.invalidateQueries({ queryKey: ['cart'] });
-      navigate('/compte');
+      const { user } = await authService.login(values);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['cart'] }),
+        queryClient.invalidateQueries({ queryKey: ['auth', 'me'] }),
+      ]);
+      navigate(user.role !== 'CUSTOMER' ? '/admin' : '/compte', { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
         setServerError(error.message);
