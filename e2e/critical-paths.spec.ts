@@ -152,7 +152,8 @@ test.describe.serial('Vision 360 — 9 parcours critiques de bout en bout (E13)'
     await page.getByLabel('Nom', { exact: true }).fill('Diallo');
     await page.getByLabel('Adresse e-mail').fill(customerEmail);
     await page.getByLabel('Téléphone (facultatif)').fill('+221771234567');
-    await page.getByLabel('Mot de passe').fill(customerPassword);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(customerPassword);
+    await page.getByLabel('Confirmer le mot de passe').fill(customerPassword);
     await page.getByRole('button', { name: 'Créer mon compte' }).click();
 
     await expect(page.getByText('Compte créé')).toBeVisible();
@@ -166,7 +167,7 @@ test.describe.serial('Vision 360 — 9 parcours critiques de bout en bout (E13)'
     // Connexion via l'UI
     await page.getByRole('link', { name: 'Aller à la connexion' }).click();
     await page.getByLabel('Adresse e-mail').fill(customerEmail);
-    await page.getByLabel('Mot de passe').fill(customerPassword);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(customerPassword);
     await page.getByRole('button', { name: 'Se connecter' }).click();
 
     await expect(page).toHaveURL(/\/compte/);
@@ -239,7 +240,7 @@ test.describe.serial('Vision 360 — 9 parcours critiques de bout en bout (E13)'
     // 2. Commande avec compte connecté
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(customerEmail);
-    await page.getByLabel('Mot de passe').fill(customerPassword);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(customerPassword);
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).toHaveURL(/\/compte/);
 
@@ -438,7 +439,7 @@ test.describe.serial('Vision 360 — 9 parcours critiques de bout en bout (E13)'
   }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(customerEmail);
-    await page.getByLabel('Mot de passe').fill(customerPassword);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(customerPassword);
     await page.getByRole('button', { name: 'Se connecter' }).click();
 
     await expect(page).toHaveURL(/\/compte/);

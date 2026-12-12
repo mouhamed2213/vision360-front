@@ -9,13 +9,19 @@ import { StateBlock } from '../../components/ui/StateBlock';
 import { ApiError } from '../../services/api-client';
 import { authService } from '../../services/auth.service';
 
-const registerSchema = z.object({
-  firstName: z.string().trim().min(1, 'Prénom requis'),
-  lastName: z.string().trim().min(1, 'Nom requis'),
-  email: z.string().trim().email('Adresse e-mail invalide'),
-  phone: z.string().trim().optional(),
-  password: z.string().min(8, 'Au moins 8 caractères'),
-});
+const registerSchema = z
+  .object({
+    firstName: z.string().trim().min(1, 'Prénom requis'),
+    lastName: z.string().trim().min(1, 'Nom requis'),
+    email: z.string().trim().email('Adresse e-mail invalide'),
+    phone: z.string().trim().optional(),
+    password: z.string().min(8, 'Au moins 8 caractères'),
+    confirmPassword: z.string().min(1, 'Veuillez confirmer le mot de passe'),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Les mots de passe ne correspondent pas',
+  });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
@@ -127,6 +133,14 @@ export function RegisterPage() {
           hint="8 caractères minimum"
           error={errors.password?.message}
           {...register('password')}
+        />
+
+        <Input
+          label="Confirmer le mot de passe"
+          type="password"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
         />
 
         <Button type="submit" size="lg" fullWidth disabled={isSubmitting}>
