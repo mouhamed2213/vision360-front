@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from './app/providers';
 import { AppRoutes } from './app/router';
 import { accountService } from './services/account.service';
+import { adminService } from './services/admin.service';
 import { cartService } from './services/cart.service';
 import { inventoryService } from './services/inventory.service';
 import { ordersService } from './services/orders.service';
@@ -370,5 +371,57 @@ describe('Navigation et écrans clés Vision 360', () => {
     expect(await screen.findByText(/fatou@vision360\.sn/)).toBeInTheDocument();
     expect(await screen.findByText('V360-261211-000201')).toBeInTheDocument();
     expect(await screen.findByText(/Rue MZ-42, Mermoz/)).toBeInTheDocument();
+  });
+
+  it('affiche le tableau de bord admin, la gestion des utilisateurs et les zones de livraison', async () => {
+    vi.spyOn(adminService, 'getDashboard').mockResolvedValue({
+      role: 'SUPER_ADMIN',
+      catalog: { activeSectors: 4, activeCategories: 12, activeProducts: 18, lowStockVariants: 2 },
+      logistics: { ordersToPrepare: 3, ordersShipped: 1, activeZones: 2, lowStockVariants: 2 },
+      finance: {
+        collectedRevenueXof: 125000,
+        succeededPaymentsCount: 5,
+        pendingPaymentsCount: 1,
+        pendingCodCount: 1,
+      },
+      users: { totalUsers: 10, activeUsers: 9 },
+    });
+
+    const dash = renderAt('/admin');
+    expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeInTheDocument();
+    expect(await screen.findByText(/SUPER_ADMIN/)).toBeInTheDocument();
+    dash.unmount();
+
+    vi.spyOn(adminService, 'listUsers').mockResolvedValue({
+      data: [
+        {
+          id: 'u-log',
+          email: 'logistique@vision360.sn',
+          firstName: 'Ibrahima',
+          lastName: 'Diallo',
+          phone: null,
+          role: 'LOGISTICS',
+          isActive: true,
+          emailVerifiedAt: null,
+          createdAt: '2026-12-11T10:00:00Z',
+        },
+      ],
+      meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+    });
+
+    const usersView = renderAt('/admin/utilisateurs');
+    expect(
+      await screen.findByRole('heading', { name: 'Utilisateurs & rôles' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('logistique@vision360.sn')).toBeInTheDocument();
+    usersView.unmount();
+
+    vi.spyOn(adminService, 'listAdminZones').mockResolvedValue([
+      { id: 'z1', name: 'Almadies', feeXof: 2500, isActive: true },
+    ]);
+
+    renderAt('/admin/livraisons');
+    expect(await screen.findByRole('heading', { name: 'Zones de livraison' })).toBeInTheDocument();
+    expect(await screen.findByText('Almadies')).toBeInTheDocument();
   });
 });

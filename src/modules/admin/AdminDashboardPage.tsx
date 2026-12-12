@@ -1,103 +1,124 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Badge } from '../../components/ui/Badge';
-import { Price } from '../../components/ui/Price';
-import { DEMO_ORDERS, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS } from '../../lib/demo-data';
-import { formatDateFr, formatXof } from '../../lib/format';
+import { SeoHead } from '../../components/shared/SeoHead';
+import { StateBlock } from '../../components/ui/StateBlock';
+import { formatXof } from '../../lib/format';
+import { adminService } from '../../services/admin.service';
 
 export function AdminDashboardPage() {
-  const totalSales = DEMO_ORDERS.reduce((sum, o) => sum + o.totalXof, 0);
-  const pendingCount = DEMO_ORDERS.filter((o) => o.status === 'PENDING_PAYMENT').length;
-  const toPrepareCount = DEMO_ORDERS.filter(
-    (o) => o.status === 'CONFIRMED' || o.status === 'PROCESSING',
-  ).length;
+  const dashboardQuery = useQuery({
+    queryKey: ['admin-dashboard'],
+    queryFn: () => adminService.getDashboard(),
+    retry: false,
+  });
 
-  const stats = [
-    {
-      label: 'Volume affiché (démo)',
-      value: formatXof(totalSales),
-      note: 'Sur 4 commandes locales',
-    },
-    { label: 'À préparer', value: String(toPrepareCount), note: 'Confirmées ou en cours' },
-    { label: 'Paiements en attente', value: String(pendingCount), note: 'Expiration à 15 min' },
-    { label: 'Zones actives', value: '1', note: 'Dakar (seed initial)' },
-  ];
+  if (dashboardQuery.isLoading) {
+    return <StateBlock kind="loading" title="Chargement du tableau de bord" />;
+  }
+
+  if (dashboardQuery.isError || !dashboardQuery.data) {
+    return (
+      <StateBlock
+        kind="error"
+        title="Tableau de bord indisponible"
+        description="Vérifiez que votre compte dispose des droits d’administration requis."
+      />
+    );
+  }
+
+  const data = dashboardQuery.data;
+  const cards: Array<{ label: string; value: string; note: string; to: string }> = [];
+
+  if (data.finance) {
+    cards.push(
+      {
+        label: 'Chiffre d’affaires encaissé',
+        value: formatXof(data.finance.collectedRevenueXof),
+        note: `${data.finance.succeededPaymentsCount} paiement(s) validé(s)`,
+        to: '/admin/paiements',
+      },
+      {
+        label: 'Paiements COD à encaisser',
+        value: String(data.finance.pendingCodCount),
+        note: `${data.finance.pendingPaymentsCount} paiement(s) en attente au total`,
+        to: '/admin/paiements',
+      },
+    );
+  }
+
+  if (data.logistics) {
+    cards.push(
+      {
+        label: 'Commandes à préparer',
+        value: String(data.logistics.ordersToPrepare),
+        note: `${data.logistics.ordersShipped} expédiée(s)`,
+        to: '/admin/commandes',
+      },
+      {
+        label: 'Zones de livraison actives',
+        value: String(data.logistics.activeZones),
+        note: `${data.logistics.lowStockVariants} variante(s) stock faible (≤ 5)`,
+        to: '/admin/livraisons',
+      },
+    );
+  }
+
+  if (data.catalog) {
+    cards.push(
+      {
+        label: 'Produits actifs',
+        value: String(data.catalog.activeProducts),
+        note: `${data.catalog.activeSectors} secteur(s), ${data.catalog.activeCategories} catégorie(s)`,
+        to: '/admin/produits',
+      },
+      {
+        label: 'Alertes stock faible',
+        value: String(data.catalog.lowStockVariants),
+        note: 'Variantes avec stock ≤ 5 unités',
+        to: '/admin/stock',
+      },
+    );
+  }
+
+  if (data.users) {
+    cards.push({
+      label: 'Utilisateurs actifs',
+      value: String(data.users.activeUsers),
+      note: `${data.users.totalUsers} compte(s) au total`,
+      to: '/admin/utilisateurs',
+    });
+  }
 
   return (
     <div className="flex flex-col gap-8">
+      <SeoHead title="Administration — Tableau de bord" />
+
       <header className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 className="text-2xl font-medium text-admin-ink">Tableau de bord</h1>
           <p className="mt-1 text-sm text-admin-secondary">
-            Vue d’ensemble opérationnelle (données de démonstration E4)
+            Indicateurs filtrés pour votre rôle ({data.role})
           </p>
         </div>
         <Link to="/admin/commandes" className="text-sm font-medium text-accent-ink hover:underline">
-          Voir toutes les commandes
+          Gérer les commandes
         </Link>
       </header>
 
       <section aria-label="Indicateurs clés" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
-          <div
+        {cards.map((stat) => (
+          <Link
             key={stat.label}
-            className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-admin-border bg-admin-surface p-5"
+            to={stat.to}
+            className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-admin-border bg-admin-surface p-5 transition-colors hover:border-accent"
           >
             <span className="text-[13px] text-admin-secondary">{stat.label}</span>
             <span className="text-[28px] leading-none font-medium tabular-nums text-admin-ink">
               {stat.value}
             </span>
             <span className="text-xs text-admin-muted">{stat.note}</span>
-          </div>
+          </Link>
         ))}
-      </section>
-
-      <section className="rounded-[var(--radius-card)] border border-admin-border bg-admin-surface p-5">
-        <div className="flex items-center justify-between pb-4">
-          <h2 className="text-base font-medium text-admin-ink">Commandes récentes</h2>
-          <span className="text-xs text-admin-muted tabular-nums">{DEMO_ORDERS.length} lignes</span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-admin-border text-xs font-medium text-admin-muted">
-                <th className="py-2.5 pr-4">Référence</th>
-                <th className="py-2.5 pr-4">Client</th>
-                <th className="py-2.5 pr-4">Zone</th>
-                <th className="py-2.5 pr-4">Paiement</th>
-                <th className="py-2.5 pr-4">Date</th>
-                <th className="py-2.5 pr-4">Statut</th>
-                <th className="py-2.5 text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-admin-border">
-              {DEMO_ORDERS.map((order) => {
-                const status = ORDER_STATUS_LABELS[order.status];
-                return (
-                  <tr key={order.reference} className="hover:bg-admin-raised/60">
-                    <td className="py-3 pr-4 font-medium tabular-nums text-admin-ink">
-                      {order.reference}
-                    </td>
-                    <td className="py-3 pr-4 text-admin-ink">{order.customerName}</td>
-                    <td className="py-3 pr-4 text-admin-secondary">{order.zone}</td>
-                    <td className="py-3 pr-4 text-admin-secondary">
-                      {PAYMENT_METHOD_LABELS[order.paymentMethod]}
-                    </td>
-                    <td className="py-3 pr-4 text-admin-secondary">
-                      {formatDateFr(order.createdAt)}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <Badge tone={status.tone}>{status.label}</Badge>
-                    </td>
-                    <td className="py-3 text-right">
-                      <Price amountXof={order.totalXof} size="sm" />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
       </section>
     </div>
   );

@@ -8,6 +8,7 @@ import {
   Menu,
   Package,
   ShoppingCart,
+  Truck,
   Users,
   X,
 } from 'lucide-react';
@@ -23,6 +24,8 @@ const ADMIN_NAV = [
   { to: '/admin/stock', label: 'Stock', icon: Boxes, end: false },
   { to: '/admin/commandes', label: 'Commandes', icon: ShoppingCart, end: false },
   { to: '/admin/paiements', label: 'Paiements', icon: CreditCard, end: false },
+  { to: '/admin/livraisons', label: 'Livraisons', icon: Truck, end: false },
+  { to: '/admin/utilisateurs', label: 'Utilisateurs & rôles', icon: Users, end: false },
 ];
 
 export function AdminLayout() {
@@ -57,16 +60,6 @@ export function AdminLayout() {
                 <span>{label}</span>
               </NavLink>
             ))}
-
-            <div className="mt-6 px-3 text-xs font-medium text-admin-muted">Prochaines étapes</div>
-            <span className="flex h-9 items-center gap-2.5 px-3 text-sm text-admin-muted">
-              <Package className="h-4 w-4" strokeWidth={1.5} />
-              Catalogue & stock (E5–E7)
-            </span>
-            <span className="flex h-9 items-center gap-2.5 px-3 text-sm text-admin-muted">
-              <Users className="h-4 w-4" strokeWidth={1.5} />
-              Utilisateurs & rôles (E12)
-            </span>
           </nav>
 
           <Link
