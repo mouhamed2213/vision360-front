@@ -76,6 +76,10 @@ docker run --rm -p 8080:80 vision360-front:latest
 - Variables d'environnement : `VITE_API_URL` et `VITE_SITE_URL`
 - Redirection SPA : rediriger toutes les routes vers `/index.html`.
 
-## Documentation fonctionnelle
+## Documentation & spécifications
 
-Voir [docs/GUIDE-FONCTIONNEL.md](docs/GUIDE-FONCTIONNEL.md) pour le détail des parcours boutique, du checkout, du réglage mobile money et des 5 rôles d'administration.
+| Document                                               | Contenu                                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md)       | Spécifications techniques frontend (architecture, design system, routes, sécurité) |
+| [docs/GUIDE-FONCTIONNEL.md](docs/GUIDE-FONCTIONNEL.md) | Guide fonctionnel (boutique, paiements & toggle mobile money, rôles admin)         |
+| [docs/specs/](docs/specs/)                             | Cahier des charges, direction design, contrat API et sécurité                      |
