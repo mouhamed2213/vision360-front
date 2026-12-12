@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from './app/providers';
@@ -423,5 +423,32 @@ describe('Navigation et écrans clés Vision 360', () => {
     renderAt('/admin/livraisons');
     expect(await screen.findByRole('heading', { name: 'Zones de livraison' })).toBeInTheDocument();
     expect(await screen.findByText('Almadies')).toBeInTheDocument();
+  });
+
+  it('refuse l’inscription si la confirmation de mot de passe ne correspond pas', async () => {
+    vi.spyOn(sectorsService, 'listPublicSectors').mockResolvedValue([]);
+    vi.spyOn(cartService, 'getCart').mockResolvedValue({
+      id: null,
+      items: [],
+      subtotalXof: 0,
+      itemCount: 0,
+      requiresShipping: false,
+    });
+
+    renderAt('/inscription');
+    fireEvent.change(await screen.findByLabelText('Prénom'), { target: { value: 'Awa' } });
+    fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Sow' } });
+    fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
+      target: { value: 'awa@vision360.sn' },
+    });
+    fireEvent.change(screen.getByLabelText('Mot de passe'), {
+      target: { value: 'Secret1234!' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), {
+      target: { value: 'Different1234!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+
+    expect(await screen.findByText('Les mots de passe ne correspondent pas')).toBeInTheDocument();
   });
 });
