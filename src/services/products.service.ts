@@ -118,12 +118,50 @@ export const productsService = {
 
   updateProduct: (
     id: string,
-    payload: { isActive?: boolean; isFeatured?: boolean; name?: string },
+    payload: {
+      categoryId?: string;
+      name?: string;
+      description?: string | null;
+      isActive?: boolean;
+      isFeatured?: boolean;
+    },
   ) =>
     apiFetch<{ data: PublicProduct }>(`/admin/products/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }).then((r) => r.data),
+
+  updateVariant: (
+    variantId: string,
+    payload: {
+      sku?: string;
+      label?: string | null;
+      priceXof?: number;
+      isActive?: boolean;
+    },
+  ) =>
+    apiFetch<{ data: ProductVariantSummary }>(`/admin/variants/${variantId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }).then((r) => r.data),
+
+  uploadImage: (productId: string, file: File, alt: string, position?: number) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('alt', alt);
+    if (position !== undefined) {
+      formData.append('position', String(position));
+    }
+    return apiFetch<{ data: ProductImageSummary }>(`/admin/products/${productId}/images`, {
+      method: 'POST',
+      body: formData,
+    }).then((r) => r.data);
+  },
+
+  deleteImage: (productId: string, imageId: string) =>
+    apiFetch<undefined>(`/admin/products/${productId}/images/${imageId}`, {
+      method: 'DELETE',
+    }),
 
   deleteProduct: (id: string) =>
     apiFetch<undefined>(`/admin/products/${id}`, {
