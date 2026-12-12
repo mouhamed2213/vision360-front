@@ -1,27 +1,81 @@
-# Vision 360 — Frontend
+# Vision 360 — Frontend Boutique & Administration
 
-Interface web de la plateforme e-commerce **Vision 360** (Sénégal, XOF, français).
+Interface React 19 + TypeScript + Tailwind CSS v4 de la plateforme e-commerce multi-secteurs **Vision 360** (Sénégal, prix entiers en **FCFA / XOF**, français).
 
 ## Prérequis
 
-- Node.js >= 22 (recommandé : 24)
+- Node.js **>= 22** (CI testée sur Node 24)
+- API backend `vision360-back` démarrée (par défaut sur `http://localhost:3000/api/v1`)
 
-## Installation locale
+## Installation et démarrage en local
 
 ```bash
+# 1. Installer les dépendances
+npm ci
+
+# 2. Copier la configuration
 cp .env.example .env
-npm install
+
+# 3. Démarrer le serveur de développement Vite
 npm run dev
 ```
 
-L'application démarre par défaut sur `http://localhost:5173`.
+L'application est accessible sur `http://localhost:5173`.
 
-## Scripts disponibles
+### Variables d'environnement (`.env`)
 
-- `npm run dev` : démarre le serveur Vite en mode développement
-- `npm run build` : génère le build de production dans `dist/`
-- `npm run preview` : prévisualise le build de production
-- `npm run lint` : vérifie les règles ESLint
-- `npm run format:check` : vérifie le formatage Prettier
-- `npm run typecheck` : vérifie les types TypeScript
-- `npm test` : exécute la suite de tests Vitest
+| Variable        | Défaut                         | Rôle                                           |
+| --------------- | ------------------------------ | ---------------------------------------------- |
+| `VITE_API_URL`  | `http://localhost:3000/api/v1` | URL de base de l'API backend Vision 360        |
+| `VITE_SITE_URL` | `http://localhost:5173`        | URL publique du site (SEO, balises canoniques) |
+
+## Commandes utiles
+
+| Commande               | Rôle                                                                   |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `npm run dev`          | Serveur de développement Vite                                          |
+| `npm run lint`         | Vérifie ESLint                                                         |
+| `npm run format:check` | Vérifie Prettier                                                       |
+| `npm run typecheck`    | Vérifie les types TypeScript (`tsc --noEmit`)                          |
+| `npm test`             | Exécute les tests unitaires/composants (Vitest + Testing Library)      |
+| `npm run test:e2e`     | Exécute les 9 parcours critiques de bout en bout (Playwright Chromium) |
+| `npm run build`        | Build de production dans `dist/`                                       |
+
+### Lancer les tests de bout en bout (Playwright)
+
+1. Installer Chromium (une seule fois) : `npx playwright install chromium`.
+2. Démarrer `vision360-back` (avec base PostgreSQL seedée) sur `http://localhost:3001` (ou `3000`).
+3. Exécuter :
+   ```bash
+   E2E_API_URL=http://localhost:3001/api/v1 \
+   VITE_API_URL=http://localhost:3001/api/v1 \
+   E2E_ADMIN_EMAIL=admin@vision360.sn \
+   E2E_ADMIN_PASSWORD='AdminVision360!2026' \
+   npm run test:e2e
+   ```
+
+## Déploiement
+
+### Option 1 : Docker + Nginx (inclus)
+
+```bash
+docker build \
+  --build-arg VITE_API_URL=https://api.vision360.sn/api/v1 \
+  --build-arg VITE_SITE_URL=https://vision360.sn \
+  -t vision360-front:latest .
+
+docker run --rm -p 8080:80 vision360-front:latest
+```
+
+`nginx.conf` gère le routage SPA (`try_files $uri $uri/ /index.html`), le cache long des assets versionnés et les en-têtes de sécurité HTTP.
+
+### Option 2 : Vercel / Netlify / Cloudflare Pages
+
+- Commande de build : `npm run build`
+- Dossier de sortie : `dist`
+- Variables d'environnement : `VITE_API_URL` et `VITE_SITE_URL`
+- Redirection SPA : rediriger toutes les routes vers `/index.html`.
+
+## Documentation fonctionnelle
+
+Voir [docs/GUIDE-FONCTIONNEL.md](docs/GUIDE-FONCTIONNEL.md) pour le détail des parcours boutique, du checkout, du réglage mobile money et des 5 rôles d'administration.
