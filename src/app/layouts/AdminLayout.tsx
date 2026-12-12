@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Boxes,
@@ -5,31 +6,158 @@ import {
   FolderTree,
   Layers,
   LayoutDashboard,
+  LogOut,
   Menu,
   Package,
   ShoppingCart,
   Truck,
   Users,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Button } from '../../components/ui/Button';
 import { DemoBanner } from '../../components/ui/DemoBanner';
+import { StateBlock } from '../../components/ui/StateBlock';
+import { authService, type UserRole } from '../../services/auth.service';
 
-const ADMIN_NAV = [
-  { to: '/admin', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
-  { to: '/admin/secteurs', label: 'Secteurs', icon: Layers, end: false },
-  { to: '/admin/categories', label: 'Catégories & attributs', icon: FolderTree, end: false },
-  { to: '/admin/produits', label: 'Produits', icon: Package, end: false },
-  { to: '/admin/stock', label: 'Stock', icon: Boxes, end: false },
-  { to: '/admin/commandes', label: 'Commandes', icon: ShoppingCart, end: false },
-  { to: '/admin/paiements', label: 'Paiements', icon: CreditCard, end: false },
-  { to: '/admin/livraisons', label: 'Livraisons', icon: Truck, end: false },
-  { to: '/admin/utilisateurs', label: 'Utilisateurs & rôles', icon: Users, end: false },
+interface AdminNavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  end: boolean;
+  roles: readonly UserRole[];
+}
+
+const ADMIN_ROLES: readonly UserRole[] = [
+  'SUPER_ADMIN',
+  'CATALOG_MANAGER',
+  'LOGISTICS',
+  'ACCOUNTANT',
+];
+
+const ADMIN_NAV: readonly AdminNavItem[] = [
+  {
+    to: '/admin',
+    label: 'Tableau de bord',
+    icon: LayoutDashboard,
+    end: true,
+    roles: ADMIN_ROLES,
+  },
+  {
+    to: '/admin/secteurs',
+    label: 'Secteurs',
+    icon: Layers,
+    end: false,
+    roles: ['SUPER_ADMIN', 'CATALOG_MANAGER', 'LOGISTICS'],
+  },
+  {
+    to: '/admin/categories',
+    label: 'Catégories & attributs',
+    icon: FolderTree,
+    end: false,
+    roles: ['SUPER_ADMIN', 'CATALOG_MANAGER', 'LOGISTICS'],
+  },
+  {
+    to: '/admin/produits',
+    label: 'Produits',
+    icon: Package,
+    end: false,
+    roles: ADMIN_ROLES,
+  },
+  {
+    to: '/admin/stock',
+    label: 'Stock',
+    icon: Boxes,
+    end: false,
+    roles: ADMIN_ROLES,
+  },
+  {
+    to: '/admin/commandes',
+    label: 'Commandes',
+    icon: ShoppingCart,
+    end: false,
+    roles: ['SUPER_ADMIN', 'LOGISTICS', 'ACCOUNTANT'],
+  },
+  {
+    to: '/admin/paiements',
+    label: 'Paiements',
+    icon: CreditCard,
+    end: false,
+    roles: ['SUPER_ADMIN', 'LOGISTICS', 'ACCOUNTANT'],
+  },
+  {
+    to: '/admin/livraisons',
+    label: 'Livraisons',
+    icon: Truck,
+    end: false,
+    roles: ['SUPER_ADMIN', 'LOGISTICS', 'ACCOUNTANT'],
+  },
+  {
+    to: '/admin/utilisateurs',
+    label: 'Utilisateurs & rôles',
+    icon: Users,
+    end: false,
+    roles: ['SUPER_ADMIN'],
+  },
 ];
 
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const authQuery = useQuery({
+    queryKey: ['auth-me'],
+    queryFn: () => authService.me(),
+    retry: false,
+  });
+
+  if (authQuery.isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-admin-bg p-6 text-admin-ink">
+        <StateBlock kind="loading" title="Vérification de votre session" />
+      </div>
+    );
+  }
+
+  if (authQuery.isError || !authQuery.data?.user) {
+    return <Navigate to="/connexion" replace state={{ from: location.pathname }} />;
+  }
+
+  const user = authQuery.data.user;
+
+  if (!ADMIN_ROLES.includes(user.role)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-admin-bg p-6 text-admin-ink">
+        <div className="w-full max-w-md">
+          <StateBlock
+            kind="error"
+            title="Accès réservé à l’administration"
+            description="Votre compte client ne dispose pas des droits requis pour accéder à cet espace."
+            action={
+              <Link to="/">
+                <Button variant="secondary">Retour à la boutique</Button>
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const allowedNav = ADMIN_NAV.filter((item) => item.roles.includes(user.role));
+
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } finally {
+      queryClient.clear();
+      navigate('/connexion');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-admin-bg text-admin-ink">
@@ -37,12 +165,15 @@ export function AdminLayout() {
 
       <div className="mx-auto flex min-h-[calc(100vh-37px)] max-w-[1440px]">
         <aside className="hidden w-64 shrink-0 flex-col border-r border-admin-border bg-admin-surface p-4 lg:flex">
-          <div className="flex h-12 items-center justify-between px-2">
+          <div className="flex flex-col px-2 py-2">
             <span className="text-base font-semibold text-admin-ink">Vision 360 Admin</span>
+            <span className="mt-0.5 truncate text-xs text-admin-muted">
+              {user.firstName} {user.lastName} · {user.role}
+            </span>
           </div>
 
           <nav aria-label="Navigation administration" className="mt-4 flex flex-1 flex-col gap-1">
-            {ADMIN_NAV.map(({ to, label, icon: Icon, end }) => (
+            {allowedNav.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -62,13 +193,23 @@ export function AdminLayout() {
             ))}
           </nav>
 
-          <Link
-            to="/"
-            className="mt-4 flex h-9 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm text-admin-secondary hover:bg-admin-raised hover:text-admin-ink"
-          >
-            <ArrowLeft className="h-4 w-4 text-admin-muted" strokeWidth={1.5} />
-            Retour à la boutique
-          </Link>
+          <div className="mt-4 flex flex-col gap-1 border-t border-admin-border pt-3">
+            <Link
+              to="/"
+              className="flex h-9 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm text-admin-secondary hover:bg-admin-raised hover:text-admin-ink"
+            >
+              <ArrowLeft className="h-4 w-4 text-admin-muted" strokeWidth={1.5} />
+              Retour à la boutique
+            </Link>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex h-9 items-center gap-2 rounded-[var(--radius-control)] px-3 text-left text-sm text-admin-secondary hover:bg-admin-raised hover:text-admin-ink"
+            >
+              <LogOut className="h-4 w-4 text-admin-muted" strokeWidth={1.5} />
+              Déconnexion
+            </button>
+          </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -94,7 +235,7 @@ export function AdminLayout() {
           {sidebarOpen ? (
             <nav className="border-b border-admin-border bg-admin-surface p-4 lg:hidden">
               <div className="flex flex-col gap-1">
-                {ADMIN_NAV.map(({ to, label, end }) => (
+                {allowedNav.map(({ to, label, end }) => (
                   <NavLink
                     key={to}
                     to={to}

@@ -5,6 +5,7 @@ import { AppProviders } from './app/providers';
 import { AppRoutes } from './app/router';
 import { accountService } from './services/account.service';
 import { adminService } from './services/admin.service';
+import { authService, type AuthUser } from './services/auth.service';
 import { cartService } from './services/cart.service';
 import { inventoryService } from './services/inventory.service';
 import { ordersService } from './services/orders.service';
@@ -40,6 +41,22 @@ const sampleProduct: PublicProduct = {
   ],
   images: [],
 };
+
+function mockAdminSession(role: AuthUser['role'] = 'SUPER_ADMIN') {
+  vi.spyOn(authService, 'me').mockResolvedValue({
+    user: {
+      id: 'admin-1',
+      email: 'admin@vision360.sn',
+      firstName: 'Super',
+      lastName: 'Admin',
+      phone: null,
+      role,
+      emailVerifiedAt: '2026-12-11T09:00:00Z',
+      isActive: true,
+      createdAt: '2026-12-11T09:00:00Z',
+    },
+  });
+}
 
 function renderAt(path: string) {
   return render(
@@ -130,6 +147,7 @@ describe('Navigation et écrans clés Vision 360', () => {
     expect(await screen.findByText('Chemise en coton')).toBeInTheDocument();
     catalog.unmount();
 
+    mockAdminSession('SUPER_ADMIN');
     const adminProducts = renderAt('/admin/produits');
     expect(await screen.findByRole('heading', { name: 'Produits' })).toBeInTheDocument();
     expect(await screen.findByText('Chemise en coton')).toBeInTheDocument();
@@ -163,6 +181,7 @@ describe('Navigation et écrans clés Vision 360', () => {
   });
 
   it('affiche l’écran admin de stock', async () => {
+    mockAdminSession('SUPER_ADMIN');
     vi.spyOn(inventoryService, 'listStock').mockResolvedValue({
       data: [
         {
@@ -272,6 +291,7 @@ describe('Navigation et écrans clés Vision 360', () => {
   });
 
   it('affiche l’écran admin des paiements avec les réglages mobile money', async () => {
+    mockAdminSession('SUPER_ADMIN');
     vi.spyOn(paymentsService, 'getAdminSettings').mockResolvedValue({
       id: 'default',
       waveEnabled: true,
@@ -374,6 +394,7 @@ describe('Navigation et écrans clés Vision 360', () => {
   });
 
   it('affiche le tableau de bord admin, la gestion des utilisateurs et les zones de livraison', async () => {
+    mockAdminSession('SUPER_ADMIN');
     vi.spyOn(adminService, 'getDashboard').mockResolvedValue({
       role: 'SUPER_ADMIN',
       catalog: { activeSectors: 4, activeCategories: 12, activeProducts: 18, lowStockVariants: 2 },
@@ -389,7 +410,7 @@ describe('Navigation et écrans clés Vision 360', () => {
 
     const dash = renderAt('/admin');
     expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeInTheDocument();
-    expect(await screen.findByText(/SUPER_ADMIN/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/SUPER_ADMIN/)).length).toBeGreaterThan(0);
     dash.unmount();
 
     vi.spyOn(adminService, 'listUsers').mockResolvedValue({
@@ -450,5 +471,27 @@ describe('Navigation et écrans clés Vision 360', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 
     expect(await screen.findByText('Les mots de passe ne correspondent pas')).toBeInTheDocument();
+  });
+
+  it('redirige un visiteur non connecté de /admin vers /connexion et bloque un client CUSTOMER', async () => {
+    vi.spyOn(sectorsService, 'listPublicSectors').mockResolvedValue([]);
+    vi.spyOn(cartService, 'getCart').mockResolvedValue({
+      id: null,
+      items: [],
+      subtotalXof: 0,
+      itemCount: 0,
+      requiresShipping: false,
+    });
+    vi.spyOn(authService, 'me').mockRejectedValueOnce(new Error('Unauthorized'));
+
+    const unauth = renderAt('/admin');
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
+    unauth.unmount();
+
+    mockAdminSession('CUSTOMER');
+    renderAt('/admin');
+    expect(
+      await screen.findByRole('heading', { name: 'Accès réservé à l’administration' }),
+    ).toBeInTheDocument();
   });
 });
