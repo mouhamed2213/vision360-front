@@ -1,5 +1,5 @@
 import { apiFetch } from './api-client';
-import type { DeliveryZone } from './orders.service';
+import type { DeliveryZone, OrderStatus } from './orders.service';
 
 export type AdminUserRole =
   'SUPER_ADMIN' | 'CATALOG_MANAGER' | 'LOGISTICS' | 'ACCOUNTANT' | 'CUSTOMER';
@@ -40,6 +40,38 @@ export interface AdminDashboardStats {
     totalUsers: number;
     activeUsers: number;
   };
+  salesLast7Days?: Array<{
+    date: string;
+    label: string;
+    revenueXof: number;
+    ordersCount: number;
+  }>;
+  salesBySector?: Array<{
+    sectorName: string;
+    revenueXof: number;
+    unitsSold: number;
+  }>;
+  topProducts?: Array<{
+    productName: string;
+    unitsSold: number;
+    revenueXof: number;
+  }>;
+  recentOrders?: Array<{
+    id: string;
+    reference: string;
+    contactName: string;
+    status: OrderStatus;
+    totalXof: number;
+    createdAt: string;
+  }>;
+  lowStockItems?: Array<{
+    variantId: string;
+    sku: string;
+    label: string | null;
+    productName: string;
+    onHand: number;
+    reserved: number;
+  }>;
 }
 
 export const adminService = {
