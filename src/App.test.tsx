@@ -462,7 +462,16 @@ describe('Navigation et écrans clés Vision 360', () => {
     fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
       target: { value: 'awa@vision360.sn' },
     });
-    fireEvent.change(screen.getByLabelText('Mot de passe'), {
+    const passwordInput = screen.getByLabelText('Mot de passe');
+    expect(passwordInput).toHaveAttribute('type', 'password');
+    const toggleButtons = screen.getAllByRole('button', { name: 'Afficher le mot de passe' });
+    expect(toggleButtons.length).toBe(2);
+    if (toggleButtons[0]) {
+      fireEvent.click(toggleButtons[0]);
+    }
+    expect(passwordInput).toHaveAttribute('type', 'text');
+
+    fireEvent.change(passwordInput, {
       target: { value: 'Secret1234!' },
     });
     fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), {
