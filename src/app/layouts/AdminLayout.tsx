@@ -129,15 +129,6 @@ export function AdminLayout() {
 
   const user = authQuery.data.user;
 
-  const handleLogout = async (redirectToFrom = false) => {
-    try {
-      await authService.logout();
-    } finally {
-      queryClient.clear();
-      navigate('/connexion', redirectToFrom ? { state: { from: location.pathname } } : undefined);
-    }
-  };
-
   if (!ADMIN_ROLES.includes(user.role)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-admin-bg p-6 text-admin-ink">
@@ -147,12 +138,9 @@ export function AdminLayout() {
             title="Accès réservé à l’administration"
             description="Votre compte client ne dispose pas des droits requis pour accéder à cet espace."
             action={
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button onClick={() => void handleLogout(true)}>Changer de compte</Button>
-                <Link to="/">
-                  <Button variant="secondary">Retour à la boutique</Button>
-                </Link>
-              </div>
+              <Link to="/">
+                <Button variant="secondary">Retour à la boutique</Button>
+              </Link>
             }
           />
         </div>
@@ -161,6 +149,15 @@ export function AdminLayout() {
   }
 
   const allowedNav = ADMIN_NAV.filter((item) => item.roles.includes(user.role));
+
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } finally {
+      queryClient.clear();
+      navigate('/connexion');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-admin-bg text-admin-ink">
