@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -18,6 +18,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -32,9 +33,16 @@ export function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
     try {
-      await authService.login(values);
+      const { user } = await authService.login(values);
       await queryClient.invalidateQueries({ queryKey: ['cart'] });
-      navigate('/compte');
+      await queryClient.invalidateQueries({ queryKey: ['auth-me'] });
+      const from = (location.state as { from?: string } | null)?.from;
+      const isAdmin = user.role !== 'CUSTOMER';
+      if (isAdmin) {
+        navigate(from && from.startsWith('/admin') ? from : '/admin');
+      } else {
+        navigate('/compte');
+      }
     } catch (error) {
       if (error instanceof ApiError) {
         setServerError(error.message);
