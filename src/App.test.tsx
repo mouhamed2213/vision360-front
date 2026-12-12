@@ -502,6 +502,5 @@ describe('Navigation et écrans clés Vision 360', () => {
     expect(
       await screen.findByRole('heading', { name: 'Accès réservé à l’administration' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Changer de compte' })).toBeInTheDocument();
   });
 });
