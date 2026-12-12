@@ -70,6 +70,15 @@ const AdminShippingPage = lazy(() =>
 const AdminUsersPage = lazy(() =>
   import('../modules/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })),
 );
+const ContactPage = lazy(() =>
+  import('../modules/legal/LegalPages').then((m) => ({ default: m.ContactPage })),
+);
+const TermsPage = lazy(() =>
+  import('../modules/legal/LegalPages').then((m) => ({ default: m.TermsPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('../modules/legal/LegalPages').then((m) => ({ default: m.PrivacyPage })),
+);
 
 function RouteFallback() {
   return <StateBlock kind="loading" title="Chargement de la page" />;
@@ -109,6 +118,9 @@ export function AppRoutes() {
           <Route path="/connexion" element={<LoginPage />} />
           <Route path="/inscription" element={<RegisterPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/cgv" element={<TermsPage />} />
+          <Route path="/confidentialite" element={<PrivacyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 

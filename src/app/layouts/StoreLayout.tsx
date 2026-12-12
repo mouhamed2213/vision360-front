@@ -13,6 +13,12 @@ export function StoreLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+      >
+        Aller au contenu principal
+      </a>
       <DemoBanner />
 
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-xs">
@@ -168,14 +174,17 @@ export function StoreLayout() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex h-10 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium text-ink-muted hover:bg-raised hover:text-ink"
               >
-                Administration (aperçu)
+                Administration
               </Link>
             </div>
           </nav>
         ) : null}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
+      >
         <Outlet />
       </main>
 
@@ -205,6 +214,15 @@ export function StoreLayout() {
             <div className="flex flex-col gap-1.5 text-sm text-ink-secondary">
               <Link to="/compte" className="hover:text-ink">
                 Mon compte
+              </Link>
+              <Link to="/contact" className="hover:text-ink">
+                Contact
+              </Link>
+              <Link to="/cgv" className="hover:text-ink">
+                Conditions générales de vente
+              </Link>
+              <Link to="/confidentialite" className="hover:text-ink">
+                Confidentialité
               </Link>
               <Link to="/admin" className="hover:text-ink">
                 Espace administration
