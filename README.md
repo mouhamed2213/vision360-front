@@ -34,7 +34,8 @@ L'application est accessible sur `http://localhost:5173`.
 
 | Commande                | Rôle                                                                   |
 | ----------------------- | ---------------------------------------------------------------------- |
-| `pnpm dev`              | Serveur de développement Vite                                          |
+| `pnpm dev`              | Serveur de développement Vite (inclut le proxy `/api` vers `:3000`)    |
+| `pnpm run tunnel`       | Ouvre un tunnel HTTPS temporaire via `cloudflared` (démo client)       |
 | `pnpm run lint`         | Vérifie ESLint                                                         |
 | `pnpm run format:check` | Vérifie Prettier                                                       |
 | `pnpm run typecheck`    | Vérifie les types TypeScript (`tsc --noEmit`)                          |
